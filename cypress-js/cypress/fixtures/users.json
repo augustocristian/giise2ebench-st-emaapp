@@ -1,0 +1,5 @@
+{
+  "user1": { "email": "user1@mail.es", "password": "user1", "name": "Uxue Alonso", "role": "USUARIO" },
+  "emp1": { "email": "emp1@mail.es", "password": "emp1", "name": "Emilio Prado", "role": "EMPLEADO" },
+  "admin": { "email": "admin@mail.es", "password": "admin", "name": "Administradora EMA", "role": "ADMIN" }
+}

@@ -1,31 +1,37 @@
 #!/usr/bin/env bash
-# deploy.sh - Deploy the FullTeaching SUT stack (Linux/macOS), from the repo root.
+# deploy.sh - Deploy the EmaApp SUT (auth + backend + client) with Docker Compose (Linux/macOS), from the repo root.
 #
-# Thin wrapper around selenium-java/deploy-sut.sh: it just makes sure the
-# fetched folders exist and that local.env is in place, then delegates.
-#
-# Usage:   ./deploy.sh          (build + start the SUT, uses TJOB_NAME=local)
-#          ./deploy.sh down     (stop the SUT)
-# Requires: Docker with Compose plugin. Run scripts/setup-sut.sh first.
+# Usage:   ./deploy.sh          build + start the SUT and wait until it answers
+#          ./deploy.sh down     stop the SUT and delete its containers
+# Ports:   client 80, backend 8080, auth 9000.
+# Requires: Docker with the Compose plugin.
 
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TEST_DIR="$ROOT_DIR/selenium-java"
-DEPLOY_SCRIPT="$TEST_DIR/deploy-sut.sh"
-ENV_FILE="$TEST_DIR/local.env"
-SOURCE_ENV_FILE="$TEST_DIR/.retorch/envfiles/local.env"
+COMPOSE=(docker compose -f "$ROOT_DIR/sut/docker-compose.yml" -p emaapp)
 
-if [ ! -f "$DEPLOY_SCRIPT" ]; then
-    echo "ERROR: $DEPLOY_SCRIPT not found." >&2
-    echo "Run ./scripts/setup-sut.sh first to fetch sut/ and selenium-java/." >&2
+if [ ! -f "$ROOT_DIR/sut/docker-compose.yml" ]; then
+    echo "ERROR: sut/docker-compose.yml not found." >&2
     exit 1
 fi
 
-# deploy-sut.sh expects local.env next to itself, but it only ships under
-# .retorch/envfiles/local.env - copy it into place if missing.
-if [ ! -f "$ENV_FILE" ] && [ -f "$SOURCE_ENV_FILE" ]; then
-    cp "$SOURCE_ENV_FILE" "$ENV_FILE"
+if [ "${1:-}" = "down" ]; then
+    exec "${COMPOSE[@]}" down -v
 fi
 
-exec "$DEPLOY_SCRIPT" "$@"
+"${COMPOSE[@]}" up -d --build
+
+echo "==> Waiting for the SUT (backend :8080, auth :9000, client :80)"
+for i in $(seq 1 60); do
+    if curl -sf -o /dev/null http://localhost:8080/actuator/health \
+        && curl -s -o /dev/null http://localhost:9000/ \
+        && curl -sf -o /dev/null http://localhost/; then
+        echo "SUT ready after ~$((i*5))s: http://localhost/"
+        exit 0
+    fi
+    sleep 5
+done
+echo "ERROR: the SUT did not become ready within 5 minutes." >&2
+"${COMPOSE[@]}" logs --tail 100 >&2
+exit 1

@@ -1,0 +1,23 @@
+{
+  "name": "emaapp-e2e-cypress-js",
+  "version": "1.1.1",
+  "private": true,
+  "description": "EmaApp E2E test suite implemented with Cypress and JavaScript, a RETORCH benchmark counterpart of the selenium-java suite",
+  "engines": {
+    "node": "^22.0.0 || ^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "test": "cypress run",
+    "test:open": "cypress open",
+    "cy:verify": "cypress verify",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "cypress": "16.5.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-cypress": "7.2.0"
+  },
+  "author": "Cristian Augusto <augustocristian@uniovi.es>",
+  "license": "UNLICENSED"
+}
