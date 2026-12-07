@@ -1,0 +1,95 @@
+version: 2
+
+updates:
+  # Cypress + JavaScript suite
+  - package-ecosystem: npm
+    directory: /cypress-js
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Setting labels replaces Dependabot's defaults, so "dependencies" is listed explicitly.
+    labels:
+      - dependencies
+      - javascript
+      - cypress
+    groups:
+      cypress-js-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Playwright + C# suite
+  - package-ecosystem: nuget
+    directory: /playwright-csharp
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - csharp
+      - playwright
+    groups:
+      # Microsoft.Playwright and Microsoft.Playwright.NUnit must always share the same version.
+      playwright:
+        patterns:
+          - "Microsoft.Playwright*"
+      playwright-csharp-minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns:
+          - "Microsoft.Playwright*"
+
+  # Puppeteer + Python suite (test dependencies)
+  - package-ecosystem: pip
+    directory: /puppeteer-python
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - python
+      - puppeteer
+    groups:
+      # pytest and its plugins are released in lockstep and must stay compatible with each other.
+      pytest:
+        patterns:
+          - "pytest*"
+      puppeteer-python-minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns:
+          - "pytest*"
+
+  # Puppeteer + Python suite (Node bridge that drives the browser)
+  - package-ecosystem: npm
+    directory: /puppeteer-python/bridge
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - javascript
+      - puppeteer
+    groups:
+      puppeteer-bridge-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Selenium + Java suite
+  - package-ecosystem: maven
+    directory: /selenium-java
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - java
+      - selenium
+    groups:
+      selenium-java-minor-and-patch:
+        update-types: [minor, patch]
+
+  # GitHub Actions used by the workflow
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - github-actions

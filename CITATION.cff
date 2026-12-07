@@ -1,12 +1,12 @@
-# CITATION.cff for the E2E benchmark of FullTeaching (this repository, NOT the SUT).
+# CITATION.cff for the E2E benchmark of EmaApp (this repository, NOT the SUT).
 # The SUT has its own citation file in sut/CITATION.cff.
 # TODO: populate (final title, authors, abstract) and the article fields in preferred-citation once the article is published.
 # type must be software|dataset in CFF; the article reference goes in preferred-citation (shown by GitHub's "Cite this repository").
 cff-version: 1.2.0
 message: "If you use this benchmark, please cite it as below."
-title: "giise2ebench-st-fullteaching"
+title: "giise2ebench-st-emaapp"
 abstract: >-
-  E2E test benchmark for the FullTeaching system under test (TODO: complete).
+  E2E test benchmark for the EmaApp system under test (TODO: complete).
 type: software
 authors:
   - given-names: Cristian
@@ -31,8 +31,8 @@ authors:
   - given-names: "TODO author 7 (given names)"
     family-names: "TODO author 7 (family names)"
     affiliation: "TODO"
-repository-code: "https://github.com/augustocristian/giise2ebench-st-fullteaching"
-url: "https://github.com/augustocristian/giise2ebench-st-fullteaching"
+repository-code: "https://github.com/augustocristian/giise2ebench-st-emaapp"
+url: "https://github.com/augustocristian/giise2ebench-st-emaapp"
 preferred-citation:
   type: article
   title: "TODO: article title"
