@@ -75,7 +75,7 @@ skips pushes to branches that already have an open PR. Every E2E job writes a su
 
 - `img/hero-emaapp.svg` is generated from the running app with the TEW README capture scripts (Chrome to PDF to SVG). Do not
   hand-edit it; like the other demonstrators, the README shows only the hero, no screenshot gallery.
-- `docs/userrequirements_*.txt` are placeholders (TO-DO).
+- `docs/systemrequirements_es.md` holds the business user stories (Novex format); `systemrequirements_en.md` is still a TO-DO placeholder.
 - `CITATION.cff` and the citation sections of the README contain TODO fields to complete.
 - Keep this file accurate: update it when the layout, commands or conventions change, and do not describe what cannot be
   verified in the repository.

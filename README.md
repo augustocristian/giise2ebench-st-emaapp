@@ -16,7 +16,7 @@ repository is its test benchmark: the same end-to-end scenario, written with fou
 | [`testcypress-js/`](testcypress-js) | The same suite with JavaScript + Cypress |
 | [`testplaywright-csharp/`](testplaywright-csharp) | The same suite with C# + NUnit + Playwright |
 | [`testpuppeteer-python/`](testpuppeteer-python) | The same suite with Python + pytest + Puppeteer (through a Node bridge) |
-| [`docs/`](docs) | The functional requirements of EmaApp, in [English](docs/userrequirements_en.md) and [Spanish](docs/userrequirements_es.md) (TO-DO: pending) |
+| [`docs/`](docs) | The functional requirements (user stories) of EmaApp, in [Spanish](docs/systemrequirements_es.md) and [English](docs/systemrequirements_en.md) (TO-DO: English version pending) |
 | [`img/`](img) | Hero image and logos used by this README |
 | [`.github/`](.github) | CI/CD workflow, the composite action that starts the SUT, the test-summary script and Dependabot |
 
