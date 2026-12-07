@@ -13,7 +13,7 @@ from the repository root.
 ## Run
 
 ```bash
-cd selenium-java
+cd testselenium-java
 mvn test                       # visible browser
 mvn test -Dheadless=true       # headless
 SUT_URL=http://host mvn test   # other URL (env var or -DSUT_URL > test.properties > default)

@@ -13,7 +13,7 @@ End-to-end suite for **EmaApp** written with Cypress and JavaScript. It currentl
 ## Install and run
 
 ```bash
-cd cypress-js
+cd testcypress-js
 npm ci
 npx cypress run --browser chrome      # headless
 npx cypress open                      # interactive mode

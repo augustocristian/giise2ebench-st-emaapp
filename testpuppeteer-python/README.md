@@ -16,7 +16,7 @@ browser is downloaded.
 ## Run
 
 ```bash
-cd puppeteer-python
+cd testpuppeteer-python
 (cd bridge && PUPPETEER_SKIP_DOWNLOAD=true npm ci)
 pip install .
 python -m pytest -m bridge        # smoke tests of the bridge (need the SUT: they open the login view)

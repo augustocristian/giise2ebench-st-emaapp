@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <!-- Ships alongside the test binaries so EmaAppConfig can read it via AppContext.BaseDirectory,
-         mirroring how selenium-java reads src/test/resources/test.properties from the classpath. -->
+         mirroring how testselenium-java reads src/test/resources/test.properties from the classpath. -->
     <None Include="resources\test.properties">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

@@ -11,7 +11,7 @@ End-to-end suite for **EmaApp** with C# (.NET 8), NUnit and Microsoft.Playwright
 ## Run
 
 ```bash
-cd playwright-csharp
+cd testplaywright-csharp
 dotnet build
 pwsh bin/Debug/net8.0/playwright.ps1 install --with-deps chromium    # once: downloads the browser
 dotnet test

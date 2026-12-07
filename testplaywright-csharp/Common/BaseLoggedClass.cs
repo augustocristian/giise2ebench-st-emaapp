@@ -4,7 +4,7 @@ using NUnit.Framework;
 namespace EmaApp.E2ETests.Common;
 
 /// <summary>
-/// Base class for the EmaApp browser tests. Port of the selenium-java BaseLoggedClass.
+/// Base class for the EmaApp browser tests. Port of the testselenium-java BaseLoggedClass.
 ///
 /// <see cref="PageTest"/> launches one Chromium per worker and gives every test a fresh page in its
 /// own browser context, so there is no session clearing between tests.

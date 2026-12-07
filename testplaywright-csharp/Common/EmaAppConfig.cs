@@ -2,7 +2,7 @@ namespace EmaApp.E2ETests.Common;
 
 /// <summary>
 /// Loads the test configuration from resources/test.properties (flat KEY=VALUE lines, same keys as
-/// the selenium-java suite). The SUT_URL environment variable overrides the base URL.
+/// the testselenium-java suite). The SUT_URL environment variable overrides the base URL.
 /// </summary>
 public static class EmaAppConfig
 {

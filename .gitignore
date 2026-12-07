@@ -5,7 +5,7 @@
 /sut/
 
 ##############################
-## Node / Cypress (cypress-js)
+## Node / Cypress (testcypress-js)
 ##############################
 node_modules/
 npm-debug.log*
@@ -15,10 +15,10 @@ cypress/downloads/
 cypress/screenshots/
 cypress/videos/
 .npm/
-cypress-js/results/
+testcypress-js/results/
 
 ##############################
-## Python (puppeteer-python)
+## Python (testpuppeteer-python)
 ##############################
 __pycache__/
 *.py[cod]
@@ -40,7 +40,7 @@ logs/
 reports/
 
 ##############################
-## .NET / Playwright (playwright-csharp)
+## .NET / Playwright (testplaywright-csharp)
 ##############################
 bin/
 obj/
@@ -51,7 +51,7 @@ playwright-report/
 .playwright/
 
 ##############################
-## Java / Maven (selenium-java)
+## Java / Maven (testselenium-java)
 ##############################
 target/
 
@@ -97,7 +97,7 @@ results/
 ##############################
 ## Selenium logs & reports
 ##############################
-selenium-java/target/
+testselenium-java/target/
 
 ##############################
 ## SUT local artifacts

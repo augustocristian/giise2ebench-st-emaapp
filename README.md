@@ -12,11 +12,11 @@ repository is its test benchmark: the same end-to-end scenario, written with fou
 | Folder | Contents |
 |---|---|
 | [`sut/`](sut) | The EmaApp application: Rust authentication service (`emaapp-auth`), Spring Boot backend (`emaapp-backend`) and TypeScript + Bootstrap client (`emaapp-frontend`), with its `docker-compose.yml`. **Not uploaded yet (git-ignored)** |
-| [`selenium-java/`](selenium-java) | E2E suite with Java + JUnit 5 + Selenium |
-| [`cypress-js/`](cypress-js) | The same suite with JavaScript + Cypress |
-| [`playwright-csharp/`](playwright-csharp) | The same suite with C# + NUnit + Playwright |
-| [`puppeteer-python/`](puppeteer-python) | The same suite with Python + pytest + Puppeteer (through a Node bridge) |
-| [`docs/`](docs) | The functional requirements of EmaApp, in [English](docs/userrequirements_en.txt) and [Spanish](docs/userrequirements_es.txt) (TO-DO: pending) |
+| [`testselenium-java/`](testselenium-java) | E2E suite with Java + JUnit 5 + Selenium |
+| [`testcypress-js/`](testcypress-js) | The same suite with JavaScript + Cypress |
+| [`testplaywright-csharp/`](testplaywright-csharp) | The same suite with C# + NUnit + Playwright |
+| [`testpuppeteer-python/`](testpuppeteer-python) | The same suite with Python + pytest + Puppeteer (through a Node bridge) |
+| [`docs/`](docs) | The functional requirements of EmaApp, in [English](docs/userrequirements_en.md) and [Spanish](docs/userrequirements_es.md) (TO-DO: pending) |
 | [`img/`](img) | Hero image and logos used by this README |
 | [`.github/`](.github) | CI/CD workflow, the composite action that starts the SUT, the test-summary script and Dependabot |
 
@@ -73,34 +73,34 @@ The suites run against the running SUT (see [Deployment](#deployment)). All of t
 Requirements: JDK 17+, Maven and Chrome.
 
 ```bash
-cd selenium-java
+cd testselenium-java
 mvn test -Dheadless=true
 ```
 
-Details in [`selenium-java/README.md`](selenium-java/README.md).
+Details in [`testselenium-java/README.md`](testselenium-java/README.md).
 
 ### Cypress + JavaScript
 
 Requirements: Node.js 22 and Google Chrome.
 
 ```bash
-cd cypress-js
+cd testcypress-js
 npm ci
 npx cypress run --browser chrome
 npx cypress open                      # interactive mode
 npm run lint
 ```
 
-JUnit files (one per spec) are written to `cypress-js/results/` when `CI` is set. If Cypress fails to start with
+JUnit files (one per spec) are written to `testcypress-js/results/` when `CI` is set. If Cypress fails to start with
 `bad option` from a VS Code terminal, run `unset ELECTRON_RUN_AS_NODE` first (PowerShell:
-`Remove-Item Env:ELECTRON_RUN_AS_NODE`). More details in [`cypress-js/README.md`](cypress-js/README.md).
+`Remove-Item Env:ELECTRON_RUN_AS_NODE`). More details in [`testcypress-js/README.md`](testcypress-js/README.md).
 
 ### Playwright + C#
 
 Requirements: .NET SDK 8 and PowerShell 7 (`pwsh`).
 
 ```bash
-cd playwright-csharp
+cd testplaywright-csharp
 dotnet build
 pwsh bin/Debug/net8.0/playwright.ps1 install --with-deps chromium    # once: downloads the browser
 dotnet test
@@ -108,7 +108,7 @@ HEADED=1 dotnet test                                                  # watch th
 dotnet format --verify-no-changes                                     # style check, also run by CI
 ```
 
-More details in [`playwright-csharp/README.md`](playwright-csharp/README.md).
+More details in [`testplaywright-csharp/README.md`](testplaywright-csharp/README.md).
 
 ### Puppeteer + Python
 
@@ -116,7 +116,7 @@ Requirements: Python 3.12+, Node.js 22.12+ and Google Chrome. Puppeteer runs in 
 client; the system Chrome is used, no browser is downloaded.
 
 ```bash
-cd puppeteer-python
+cd testpuppeteer-python
 (cd bridge && PUPPETEER_SKIP_DOWNLOAD=true npm ci)
 pip install .
 python -m pytest -m bridge        # smoke tests of the bridge (they open the login view of the SUT)
@@ -126,7 +126,7 @@ HEADED=1 python -m pytest         # watch the browser
 ```
 
 Output: JUnit XML in `results/puppeteer.xml`, coverage in `coverage.xml`, logs in `logs/pytest.log`, and a screenshot plus
-the browser console errors of every failed test. More details in [`puppeteer-python/README.md`](puppeteer-python/README.md).
+the browser console errors of every failed test. More details in [`testpuppeteer-python/README.md`](testpuppeteer-python/README.md).
 
 ### Continuous Integration and Delivery
 

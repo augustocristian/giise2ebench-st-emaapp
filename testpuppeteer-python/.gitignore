@@ -27,7 +27,7 @@ coverage.xml
 .mypy_cache/
 .ruff_cache/
 
-# Suite-specific output (mirrors selenium-java/target)
+# Suite-specific output (mirrors testselenium-java/target)
 target/
 reports/
 logs/

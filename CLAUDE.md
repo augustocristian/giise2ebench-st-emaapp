@@ -10,10 +10,10 @@ the login of a citizen (`user1@mail.es`).
 ```
 giise2ebench-st-emaapp/
 ├── sut/                 # The SUT (git-ignored for now, see below): emaapp-auth, emaapp-backend, emaapp-frontend, docker-compose.yml
-├── selenium-java/       # Java 17 + JUnit 5 + Selenium 4 + Selema (Maven)
-├── cypress-js/          # JavaScript + Cypress (npm)
-├── playwright-csharp/   # C# (.NET 8) + NUnit + Microsoft.Playwright
-├── puppeteer-python/    # Python 3.12 + pytest + Puppeteer through a Node bridge (bridge/)
+├── testselenium-java/       # Java 17 + JUnit 5 + Selenium 4 + Selema (Maven)
+├── testcypress-js/          # JavaScript + Cypress (npm)
+├── testplaywright-csharp/   # C# (.NET 8) + NUnit + Microsoft.Playwright
+├── testpuppeteer-python/    # Python 3.12 + pytest + Puppeteer through a Node bridge (bridge/)
 ├── docs/                # Functional requirements (ES/EN) — still a TO-DO
 ├── img/                 # README images: hero (SVG) and logos
 ├── deploy.sh / deploy.ps1   # Build and start the SUT with Docker Compose (down / -Down to stop)
@@ -53,10 +53,10 @@ All suites assume the SUT is already running; none of them starts it.
 ./deploy.sh            # or .\deploy.ps1   — build + start the SUT (http://localhost/)
 ./deploy.sh down       # or .\deploy.ps1 -Down
 
-cd selenium-java      && mvn test -Dheadless=true
-cd cypress-js         && npm ci && npx cypress run --browser chrome      # npm run lint
-cd playwright-csharp  && dotnet build && dotnet test                      # dotnet format --verify-no-changes
-cd puppeteer-python   && pip install . && python -m pytest                # python -m flake8
+cd testselenium-java      && mvn test -Dheadless=true
+cd testcypress-js         && npm ci && npx cypress run --browser chrome      # npm run lint
+cd testplaywright-csharp  && dotnet build && dotnet test                      # dotnet format --verify-no-changes
+cd testpuppeteer-python   && pip install . && python -m pytest                # python -m flake8
 ```
 
 Cypress from a VS Code terminal needs `unset ELECTRON_RUN_AS_NODE` (PowerShell: `Remove-Item Env:ELECTRON_RUN_AS_NODE`).
