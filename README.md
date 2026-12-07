@@ -4,10 +4,8 @@
 
 <p align="center"><img src="img/hero-emaapp.svg" alt="emaapp water points map on a desktop browser and a phone" width="900"/></p>
 
-EmaApp is a water infrastructure management platform that enables to monitor and maintain the water supply network of
-Gijón: citizens consult the fountains and keep their favourites, employees inspect their route, open incidents, take
-measurements and request leave, and administrators manage routes, teams and incident assignment. This repository is its
-test benchmark: the same end-to-end scenario, written with four tools and run against the same system.
+EmaApp is a water infrastructure management platform that enables to monitor and maintain the water supply network. This
+repository is its test benchmark: the same end-to-end scenario, written with four tools and run against the same system.
 
 ## Structure
 
@@ -19,14 +17,13 @@ test benchmark: the same end-to-end scenario, written with four tools and run ag
 | [`playwright-csharp/`](playwright-csharp) | The same suite with C# + NUnit + Playwright |
 | [`puppeteer-python/`](puppeteer-python) | The same suite with Python + pytest + Puppeteer (through a Node bridge) |
 | [`docs/`](docs) | The functional requirements of EmaApp, in [English](docs/userrequirements_en.txt) and [Spanish](docs/userrequirements_es.txt) (TO-DO: pending) |
-| [`img/`](img) | Hero image and screenshots of this README |
+| [`img/`](img) | Hero image and logos used by this README |
 | [`.github/`](.github) | CI/CD workflow, the composite action that starts the SUT, the test-summary script and Dependabot |
 
 At the root, [`deploy.sh`](deploy.sh) / [`deploy.ps1`](deploy.ps1) build and start the SUT.
 
-For now every suite holds **one test**, the login of a citizen (`user1@mail.es`): it opens `#/login`, signs in and checks
-that the menu greets the user with the name and the role, shows the logout button and no longer shows the login link.
-The scenarios will grow from here; each suite README documents its own layout.
+All suites cover the same scenario and run against the same deployed system. For now each one holds a single test: the
+login of a citizen.
 
 ---
 
@@ -63,19 +60,6 @@ three services as local processes (see [`sut/README.md`](sut/README.md)).
 > The authentication service locks an account after three failed attempts, and the lock is lifted by the next
 > successful login. The suites share the seeded users, so run one suite at a time against the same instance (CI gives
 > each suite its own instance).
-
-### Screenshots
-
-| | Desktop | Mobile |
-|---|---|---|
-| Login | <img src="img/captura-login-escritorio.svg" alt="Login form" width="520"/> | <img src="img/captura-login-movil.svg" alt="Login form on mobile" width="150"/> |
-| Water points map (citizen) | <img src="img/captura-mapa-usuario-escritorio.svg" alt="Water points map of a citizen" width="520"/> | <img src="img/captura-mapa-usuario-movil.svg" alt="Water points map on mobile" width="150"/> |
-| My route (employee) | <img src="img/captura-mi-ruta-escritorio.svg" alt="My route of an employee" width="520"/> | <img src="img/captura-mi-ruta-movil.svg" alt="My route on mobile" width="150"/> |
-| Incidents (administrator) | <img src="img/captura-incidencias-admin-escritorio.svg" alt="Incidents of the administrator" width="520"/> | <img src="img/captura-incidencias-admin-movil.svg" alt="Incidents on mobile" width="150"/> |
-| Routes (administrator) | <img src="img/captura-rutas-admin-escritorio.svg" alt="Route administration" width="520"/> | <img src="img/captura-rutas-admin-movil.svg" alt="Route administration on mobile" width="150"/> |
-
-The screenshots are vector SVGs generated from the running application with the README capture scripts of the TEW course
-(Chrome through Playwright, to PDF, to SVG with `pdftocairo`).
 
 ---
 
@@ -166,8 +150,6 @@ Each system-test job writes a **test summary** (totals, per-class table and fail
 run, built by [`.github/scripts/test_summary.py`](.github/scripts/test_summary.py) from the JUnit/TRX reports, and uploads
 its reports; the SUT logs are uploaded when a job fails.
 [Dependabot](.github/dependabot.yml) updates the dependencies of the four suites and the GitHub Actions weekly.
-
-> The workflow builds `sut/`, which is git-ignored for now: until it is committed, the build jobs fail on CI.
 
 ## Cite us
 

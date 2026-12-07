@@ -15,7 +15,7 @@ giise2ebench-st-emaapp/
 ├── playwright-csharp/   # C# (.NET 8) + NUnit + Microsoft.Playwright
 ├── puppeteer-python/    # Python 3.12 + pytest + Puppeteer through a Node bridge (bridge/)
 ├── docs/                # Functional requirements (ES/EN) — still a TO-DO
-├── img/                 # README images: hero, screenshots (SVG) and logos
+├── img/                 # README images: hero (SVG) and logos
 ├── deploy.sh / deploy.ps1   # Build and start the SUT with Docker Compose (down / -Down to stop)
 └── .github/             # ci.yml, composite action start-sut, scripts/test_summary.py, dependabot.yml
 ```
@@ -73,8 +73,8 @@ skips pushes to branches that already have an open PR. Every E2E job writes a su
 
 ## Things worth knowing
 
-- The README images are SVGs generated from the running app with the TEW README capture scripts; `hero-emaapp.svg` was made
-  separately. Do not hand-edit them.
+- `img/hero-emaapp.svg` is generated from the running app with the TEW README capture scripts (Chrome to PDF to SVG). Do not
+  hand-edit it; like the other demonstrators, the README shows only the hero, no screenshot gallery.
 - `docs/userrequirements_*.txt` are placeholders (TO-DO).
 - `CITATION.cff` and the citation sections of the README contain TODO fields to complete.
 - Keep this file accurate: update it when the layout, commands or conventions change, and do not describe what cannot be
