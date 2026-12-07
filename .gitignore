@@ -1,2 +1,106 @@
-
+##############################
+## Not uploaded yet (the SUT is local only; remove /sut/ when it is committed)
+##############################
+# The SUT is not uploaded for now (remove this entry when it is committed).
 /sut/
+
+##############################
+## Node / Cypress (cypress-js)
+##############################
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+cypress/downloads/
+cypress/screenshots/
+cypress/videos/
+.npm/
+cypress-js/results/
+
+##############################
+## Python (puppeteer-python)
+##############################
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+dist/
+build/
+coverage.xml
+htmlcov/
+.coverage
+.coverage.*
+logs/
+reports/
+
+##############################
+## .NET / Playwright (playwright-csharp)
+##############################
+bin/
+obj/
+*.user
+*.suo
+TestResults/
+playwright-report/
+.playwright/
+
+##############################
+## Java / Maven (selenium-java)
+##############################
+target/
+
+##############################
+## Logs & local secrets/config
+##############################
+*.log
+.env
+.env.*
+!.env.example
+
+##############################
+## Editor/OS backup & junk files
+##############################
+*.bak
+*.orig
+*.rej
+*.swp
+*.swo
+*~
+tmp/
+
+##############################
+## IDEs
+##############################
+.vscode/
+*.code-workspace
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vs/
+
+##############################
+## OS
+##############################
+.DS_Store
+Thumbs.db
+desktop.ini
+results/
+
+##############################
+## Selenium logs & reports
+##############################
+selenium-java/target/
+
+##############################
+## SUT local artifacts
+##############################
+.emaapp-local.pids
+node_modules/

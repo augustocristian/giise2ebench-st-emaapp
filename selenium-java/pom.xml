@@ -1,0 +1,92 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>io.github.giis-uniovi</groupId>
+	<artifactId>giise2ebench-st-emaapp-selenium</artifactId>
+	<version>1.0.0-SNAPSHOT</version>
+	<packaging>jar</packaging>
+
+	<name>giise2ebench-st-emaapp-selenium</name>
+	<description>Selenium + Java end-to-end test suite for EmaApp</description>
+	<organization>
+		<name>Software Engineering Research Group (GIIS) - Universidad de Oviedo, ES</name>
+		<url>http://giis.uniovi.es/</url>
+	</organization>
+
+	<properties>
+		<maven.compiler.release>17</maven.compiler.release>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<slf4j-api.version>2.0.20</slf4j-api.version>
+		<log4j-slf4j2.version>2.26.1</log4j-slf4j2.version>
+		<surefire.version>3.6.1</surefire.version>
+		<junit-jupiter-api.version>6.1.3</junit-jupiter-api.version>
+		<selenium-java.version>4.54.0</selenium-java.version>
+		<selema.version>4.3.0</selema.version>
+	</properties>
+
+	<dependencies>
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-api</artifactId>
+			<version>${slf4j-api.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.logging.log4j</groupId>
+			<artifactId>log4j-slf4j2-impl</artifactId>
+			<version>${log4j-slf4j2.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.seleniumhq.selenium</groupId>
+			<artifactId>selenium-java</artifactId>
+			<version>${selenium-java.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter-api</artifactId>
+			<version>${junit-jupiter-api.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter-engine</artifactId>
+			<version>${junit-jupiter-api.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.github.javiertuya</groupId>
+			<artifactId>selema</artifactId>
+			<version>${selema.version}</version>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<!-- Isolate each TJob's classes and surefire reports under its own subdirectory so parallel CI runs do
+		     not overwrite each other. Falls back to 'target/local' (see the local-execution profile). -->
+		<directory>${project.basedir}/target/${TJOB_NAME}</directory>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>${surefire.version}</version>
+				<configuration>
+					<redirectTestOutputToFile>true</redirectTestOutputToFile>
+					<useSystemClassLoader>false</useSystemClassLoader>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+
+	<profiles>
+		<profile>
+			<id>local-execution</id>
+			<activation>
+				<property>
+					<name>!TJOB_NAME</name>
+				</property>
+			</activation>
+			<properties>
+				<TJOB_NAME>local</TJOB_NAME>
+			</properties>
+		</profile>
+	</profiles>
+</project>
