@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class TestLogin extends BaseLoggedClass {
 
     @Test
-    @DisplayName("LG-01 A user logs in and the menu reflects the session")
+    @DisplayName("A user logs in and the menu reflects the session")
     void testUserLogin() throws Exception {
         Accounts.Account user = Accounts.USER1;
         goToLogin();

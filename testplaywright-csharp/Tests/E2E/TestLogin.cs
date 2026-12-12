@@ -9,7 +9,6 @@ namespace EmaApp.E2ETests.Tests.E2E;
 public class TestLogin : BaseLoggedClass
 {
     [Test]
-    [Description("LG-01 A user logs in and the menu reflects the session")]
     public async Task UserLoginSucceedsAndTheMenuReflectsTheSession()
     {
         var user = TestAccounts.User1;

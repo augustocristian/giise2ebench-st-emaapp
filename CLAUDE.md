@@ -46,15 +46,15 @@ All suites assume the SUT is already running; none of them starts it.
 - **Base URL** comes from `SUT_URL`, then the suite's own default (`http://localhost`).
 - **A single instance is shared by the seeded users**: run one suite at a time, or give each its own instance (CI does).
 - Keep the four suites equivalent: when a scenario is added to one, add it to the others with the same name and meaning.
-- **Every test case has an ID** of the form `XX-NN` (two capital letters for the test class or feature, two digits for the
-  order inside it, e.g. `LG-01`), identical in the four suites. The ID is the first word of the test description and is
-  never part of a method or function name: Selenium `@DisplayName("LG-01 ...")`, Playwright `[Description("LG-01 ...")]`
-  (also `Description` inside `[TestCase]` for parametrised cases), Cypress `it("LG-01 ...")`, Puppeteer docstring
-  `"""LG-01 ..."""`. Never reuse an ID; a new test case gets the next free number.
+- **Test case IDs live only in the coverage matrix.** Every test case gets an ID of the form `XX-NN` (two capital letters
+  for the test class or feature, two digits for the order inside it, e.g. `LG-01`) as an internal reference in
+  `docs/coverage-matrix.md`. The ID must **not** appear in the test code (not in method or function names, not in
+  `@DisplayName`, `[Description]`, `it()` titles, docstrings or comments): the test is identified by its name, which is
+  the same, or equivalent, in the four suites. Never reuse an ID; a new test case gets the next free number.
 - **Every test case is in `docs/coverage-matrix.md`**, one row per ID with the columns `ID | Test name | requirements`:
   the ID is followed by one emoji link per suite (☕ Selenium, 🎭 Playwright, 🌲 Cypress, 🐍 Puppeteer) pointing to the test,
   the test name is the one of the Selenium suite, and each requirement (user story) the test checks is marked with ●. When
-  a test case is added, removed, merged, renamed, skipped or un-skipped, update the IDs in the four suites and the matrix
+  a test case is added, removed, merged, renamed, skipped or un-skipped, update the four suites and the matrix
   in the same change.
 
 ## Commands

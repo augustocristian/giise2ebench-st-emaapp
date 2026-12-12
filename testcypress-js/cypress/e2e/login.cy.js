@@ -6,7 +6,7 @@ describe("EmaApp login", () => {
   const login = new LoginPage();
   const home = new HomePage();
 
-  it("LG-01 logs in as a user and the menu reflects the session", () => {
+  it("logs in as a user and the menu reflects the session", () => {
     const { email, password, name, role } = users.user1;
     login.visit().login(email, password);
 
