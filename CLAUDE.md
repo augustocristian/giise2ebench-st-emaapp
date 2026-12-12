@@ -47,9 +47,10 @@ All suites assume the SUT is already running; none of them starts it.
 - **A single instance is shared by the seeded users**: run one suite at a time, or give each its own instance (CI does).
 - Keep the four suites equivalent: when a scenario is added to one, add it to the others with the same name and meaning.
 - **Every test case has an ID** of the form `XX-NN` (two capital letters for the test class or feature, two digits for the
-  order inside it, e.g. `LG-01`), identical in the four suites. The ID is the first word of the test title: Selenium
-  `@DisplayName("LG-01 ...")`, Playwright `[Description("LG-01 ...")]` (or `TestName` for parametrised cases), Cypress
-  `it("LG-01 ...")`, Puppeteer `def test_lg01_...`. Never reuse an ID; a new test case gets the next free number.
+  order inside it, e.g. `LG-01`), identical in the four suites. The ID is the first word of the test description and is
+  never part of a method or function name: Selenium `@DisplayName("LG-01 ...")`, Playwright `[Description("LG-01 ...")]`
+  (also `Description` inside `[TestCase]` for parametrised cases), Cypress `it("LG-01 ...")`, Puppeteer docstring
+  `"""LG-01 ..."""`. Never reuse an ID; a new test case gets the next free number.
 - **Every test case is in `docs/coverage-matrix.md`**, one row per ID with the columns `ID | Test name | requirements`:
   the ID is followed by one emoji link per suite (☕ Selenium, 🎭 Playwright, 🌲 Cypress, 🐍 Puppeteer) pointing to the test,
   the test name is the one of the Selenium suite, and each requirement (user story) the test checks is marked with ●. When

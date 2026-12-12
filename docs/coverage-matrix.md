@@ -8,7 +8,7 @@ Stories: **US01** Query the nearby water points, **US02** Register, **US03** Log
 
 | ID | Test name | US01 | US02 | US03 | US04 | US05 | US06 | US07 | US08 | US09 | US10 | US11 | US12 | US13 | US14 | US15 | US16 |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| LG-01&nbsp;[☕](../testselenium-java/src/test/java/es/uniovi/emaapp/e2e/functional/tests/e2e/TestLogin.java#L15)&nbsp;[🎭](../testplaywright-csharp/Tests/E2E/TestLogin.cs#L12)&nbsp;[🌲](../testcypress-js/cypress/e2e/login.cy.js#L9)&nbsp;[🐍](../testpuppeteer-python/tests/e2e/test_login.py#L7) | A user logs in and the menu reflects the session |  |  | ● |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| LG-01&nbsp;[☕](../testselenium-java/src/test/java/es/uniovi/emaapp/e2e/functional/tests/e2e/TestLogin.java#L15)&nbsp;[🎭](../testplaywright-csharp/Tests/E2E/TestLogin.cs#L12)&nbsp;[🌲](../testcypress-js/cypress/e2e/login.cy.js#L9)&nbsp;[🐍](../testpuppeteer-python/tests/e2e/test_login.py#L8) | A user logs in and the menu reflects the session |  |  | ● |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 LG-01 covers only the login half of US03 (logging out is not checked yet). Stories without any test: every story except US03.
 
