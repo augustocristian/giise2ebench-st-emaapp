@@ -63,7 +63,7 @@ All suites assume the SUT is already running; none of them starts it.
 ./deploy.sh            # or .\deploy.ps1   — build + start the SUT (http://localhost/)
 ./deploy.sh down       # or .\deploy.ps1 down
 
-cd testselenium-java      && mvn test -Dheadless=true
+cd testselenium-java      && mvn test
 cd testcypress-js         && npm ci && npx cypress run --browser chrome      # npm run lint
 cd testplaywright-csharp  && dotnet build && dotnet test                      # dotnet format --verify-no-changes
 cd testpuppeteer-python   && pip install . && python -m pytest                # python -m flake8
@@ -88,3 +88,5 @@ its own SUT started by `.github/actions/start-sut` (no rebuild) → (5) publish 
 - `CITATION.cff` and the citation sections of the README contain TODO fields to complete.
 - Keep this file accurate: update it when the layout, commands or conventions change, and do not describe what cannot be
   verified in the repository.
+
+The browser is visible unless `HEADLESS=true`.
