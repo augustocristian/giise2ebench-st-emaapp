@@ -81,9 +81,6 @@ tmp/
 *.code-workspace
 .idea/
 *.iml
-.classpath
-.project
-.settings/
 .vs/
 
 ##############################
@@ -104,3 +101,7 @@ testselenium-java/target/
 ##############################
 .emaapp-local.pids
 node_modules/
+
+# IDE settings
+.idea/
+.vscode/

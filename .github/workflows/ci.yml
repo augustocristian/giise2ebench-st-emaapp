@@ -1,12 +1,14 @@
-# CI/CD pipeline. Each stage starts once the previous one is green (`needs:`):
-#   1 SUT unit tests + suite lint -> 2 static analysis (Sonar) -> 3 build images once -> 4 E2E suites -> 5 publish (main/tags)
-# Images are built once (a matrix leg per service); every E2E job loads them and starts its own SUT instance
-# (auth + backend + client with sut/docker-compose.yml), in parallel, on its own runner.
-name: CI/CD Pipeline
+# CI/CD pipeline. Every GIISE2EBench demonstrator has the same stages:
+#   1 lint of the four suites, plus the tests and static analysis of the SUT
+#   2 build the SUT images once (./deploy.sh build)
+#   3 E2E suites in parallel, each one on its own runner with its own SUT instance (./deploy.sh up --no-build)
+#   4 publish (main and tags)
+# Documentation: https://github.com/augustocristian/giise2ebench#continuous-integration
+name: CI
 
 on:
   push:
-    branches: [ '**' ]
+    branches: [ main ]
     tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
@@ -20,45 +22,83 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  REGISTRY: ghcr.io
-  JAVA_VERSION: '17'          # Selenium suite
-  SUT_JAVA_VERSION: '25'      # emaapp-backend
-  PYTHON_VERSION: '3.12'
+  JAVA_VERSION: '17'
   NODE_VERSION: '22'
+  PYTHON_VERSION: '3.12'
   DOTNET_VERSION: '8.0.x'
 
 jobs:
-
-  # A push to a branch that already has an open PR is covered by the pull_request run: skip it.
-  # main and tags always run (they publish).
-  gate:
-    name: Skip duplicate run
+  # ── Common: lint of the suites ──────────────────────────────────────────────
+  lint-cypress:
+    name: "Lint: Cypress"
     runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    outputs:
-      run: ${{ steps.check.outputs.run }}
+    defaults:
+      run:
+        working-directory: testcypress-js
     steps:
-      - id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          RUN=true
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_type }}" = "branch" ] && [ "${{ github.ref }}" != "refs/heads/main" ]; then
-            OPEN=$(gh pr list --repo "${{ github.repository }}" --head "${{ github.ref_name }}" --state open --json number --jq length)
-            [ "$OPEN" -gt 0 ] && RUN=false
-          fi
-          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
 
-  # ═══════════════════════════════════════════════════════════════════════════
-  # STAGE 1 — SUT UNIT TESTS AND LINT OF THE SUITES
-  # ═══════════════════════════════════════════════════════════════════════════
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: testcypress-js/package-lock.json
 
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm run format:check --if-present
+
+  lint-playwright-csharp:
+    name: "Lint: Playwright C#"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: testplaywright-csharp
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - run: dotnet restore
+
+      - run: dotnet build --no-restore --configuration Release
+
+      - run: dotnet format --verify-no-changes --no-restore
+
+  lint-puppeteer-python:
+    name: "Lint: Puppeteer Python"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: testpuppeteer-python
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: testpuppeteer-python/pyproject.toml
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - run: pip install . flake8
+
+      - run: python -m flake8
+
+      - name: Check the Puppeteer bridge syntax
+        run: node --check bridge/server.mjs
+
+  # ── Specific to this SUT: tests and static analysis ─────────────────────────
   backend-ci:
     name: Backend Test & Coverage
     runs-on: ubuntu-latest
-    needs: [gate]
-    if: needs.gate.outputs.run == 'true'
     steps:
       - uses: actions/checkout@v7
 
@@ -83,8 +123,6 @@ jobs:
   frontend-ci:
     name: Client build
     runs-on: ubuntu-latest
-    needs: [gate]
-    if: needs.gate.outputs.run == 'true'
     steps:
       - uses: actions/checkout@v7
 
@@ -103,89 +141,12 @@ jobs:
   auth-ci:
     name: Auth build
     runs-on: ubuntu-latest
-    needs: [gate]
-    if: needs.gate.outputs.run == 'true'
     steps:
       - uses: actions/checkout@v7
 
       - name: Build
         working-directory: sut/emaapp-auth
         run: cargo build --release
-
-  lint-cypress:
-    name: Cypress lint
-    runs-on: ubuntu-latest
-    needs: [gate]
-    if: needs.gate.outputs.run == 'true'
-    defaults:
-      run:
-        working-directory: testcypress-js
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: testcypress-js/package-lock.json
-
-      - run: npm ci
-
-      - run: npm run lint
-
-  lint-playwright-csharp:
-    name: Playwright C# build & format
-    runs-on: ubuntu-latest
-    needs: [gate]
-    if: needs.gate.outputs.run == 'true'
-    defaults:
-      run:
-        working-directory: testplaywright-csharp
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - run: dotnet restore
-
-      - run: dotnet build --no-restore --configuration Release
-
-      - run: dotnet format --verify-no-changes --no-restore
-
-  lint-puppeteer-python:
-    name: Puppeteer Python lint
-    runs-on: ubuntu-latest
-    needs: [gate]
-    if: needs.gate.outputs.run == 'true'
-    defaults:
-      run:
-        working-directory: testpuppeteer-python
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-          cache-dependency-path: testpuppeteer-python/pyproject.toml
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - run: pip install .
-
-      - name: Lint (flake8)
-        run: python -m flake8
-
-      - name: Check the Puppeteer bridge syntax
-        run: node --check bridge/server.mjs
-
-  # ═══════════════════════════════════════════════════════════════════════════
-  # STAGE 2 — STATIC ANALYSIS (SONAR)
-  # ═══════════════════════════════════════════════════════════════════════════
 
   # Not run for Dependabot: its pull requests get a read-only token with no access to SONAR_TOKEN, so the scan
   # could only ever fail. Stage 3 tolerates this job being skipped, so dependency-update PRs still go through.
@@ -227,60 +188,42 @@ jobs:
         if: ${{ env.SONAR_TOKEN == '' }}
         run: echo "::warning title=SonarQube::SONAR_TOKEN is not configured - static analysis was skipped."
 
-  # ═══════════════════════════════════════════════════════════════════════════
-  # STAGE 3 — PACKAGE
-  # ═══════════════════════════════════════════════════════════════════════════
-
-  # Images are built once, one matrix leg per service, with compose (single source of truth for contexts and tags,
-  # fixed names emaapp-<service>) and shared as artifacts.
-  build-images:
-    name: Build image (${{ matrix.service }})
+  # ── Common: build and E2E suites ────────────────────────────────────────────
+  build-sut:
+    name: Build the SUT images
     runs-on: ubuntu-latest
-    needs: [backend-ci, frontend-ci, auth-ci, lint-cypress, lint-playwright-csharp, lint-puppeteer-python, sonar-analysis]
-    if: >-
-      ${{ !cancelled()
-      && needs.backend-ci.result == 'success'
-      && needs.frontend-ci.result == 'success'
-      && needs.auth-ci.result == 'success'
-      && needs.lint-cypress.result == 'success'
-      && needs.lint-playwright-csharp.result == 'success'
-      && needs.lint-puppeteer-python.result == 'success'
-      && needs.sonar-analysis.result != 'failure' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        service: [auth, backend, frontend]
+    needs: [lint-cypress, lint-playwright-csharp, lint-puppeteer-python, backend-ci, frontend-ci, auth-ci, sonar-analysis]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
       - name: Build
-        working-directory: sut
-        run: docker compose build ${{ matrix.service }}
+        run: ./deploy.sh build
 
       - name: Save
-        shell: bash   # -o pipefail: a failed `docker save` must fail the job, not leave an empty archive
-        run: |
-          docker save "emaapp-${{ matrix.service }}" | gzip > "${{ matrix.service }}.tar.gz"
-          gzip -t "${{ matrix.service }}.tar.gz"
-          ls -lh "${{ matrix.service }}.tar.gz"
+        shell: bash   # -o pipefail: a failed `docker save` must fail the job
+        run: docker save $(./deploy.sh images) | gzip -1 > "$RUNNER_TEMP/sut-images.tar.gz"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: image-${{ matrix.service }}
-          path: ${{ matrix.service }}.tar.gz
-          compression-level: 0
+          name: sut-images
+          path: ${{ runner.temp }}/sut-images.tar.gz
           retention-days: 1
-
-  # ═══════════════════════════════════════════════════════════════════════════
-  # STAGE 4 — SYSTEM E2E TESTS (one job per technology, run in parallel)
-  # ═══════════════════════════════════════════════════════════════════════════
+          compression-level: 0
+          if-no-files-found: error
 
   e2e-selenium-java:
     name: "E2E: Selenium + Java"
     runs-on: ubuntu-latest
-    needs: [build-images]
+    needs: [build-sut]
+    if: ${{ !cancelled() && needs.build-sut.result == 'success' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+
+      - name: Start the SUT
+        uses: ./.github/actions/start-sut
 
       - uses: actions/setup-java@v6
         with:
@@ -289,49 +232,50 @@ jobs:
           cache: maven
           cache-dependency-path: testselenium-java/pom.xml
 
-      - name: Start EmaApp (own SUT instance)
-        uses: ./.github/actions/start-sut
-
-      - name: Run Selenium tests (headless)
+      - name: Run the tests
         working-directory: testselenium-java
         run: mvn -B test -Dheadless=true -DTJOB_NAME=local
 
       - name: Test summary
         if: always()
-        run: python3 .github/scripts/test_summary.py --title "Selenium + Java" --format junit 'testselenium-java/target/**/surefire-reports/TEST-*.xml'
+        run: python3 .github/scripts/test_summary.py --title "Selenium + Java" --format junit 'testselenium-java/target/**/TEST-*.xml'
 
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: testselenium-java-reports
-          path: testselenium-java/target/**/surefire-reports/
+          name: e2e-selenium-java-reports
+          path: |
+            testselenium-java/target/
           if-no-files-found: ignore
 
-      - name: Dump SUT logs
+      - name: SUT logs
         if: failure()
-        run: docker compose -f sut/docker-compose.yml -p emaapp logs --no-color > "$RUNNER_TEMP/sut-logs.txt" 2>&1 || true
+        run: ./deploy.sh logs > "$RUNNER_TEMP/sut-logs.txt" 2>&1 || true
 
       - name: Upload SUT logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: sut-docker-logs-selenium-java
+          name: e2e-selenium-java-sut-logs
           path: ${{ runner.temp }}/sut-logs.txt
           if-no-files-found: ignore
 
       - name: Tear down the SUT
         if: always()
-        run: docker compose -f sut/docker-compose.yml -p emaapp down -v || true
+        run: ./deploy.sh down || true
 
   e2e-cypress-javascript:
     name: "E2E: Cypress + JavaScript"
     runs-on: ubuntu-latest
-    needs: [build-images]
-    env:
-      CI: "true"
+    needs: [build-sut]
+    if: ${{ !cancelled() && needs.build-sut.result == 'success' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+
+      - name: Start the SUT
+        uses: ./.github/actions/start-sut
 
       - uses: actions/setup-node@v7
         with:
@@ -339,25 +283,17 @@ jobs:
           cache: npm
           cache-dependency-path: testcypress-js/package-lock.json
 
-      - name: Install dependencies
-        working-directory: testcypress-js
-        run: npm ci
-
-      - name: Cache Cypress binary
-        uses: actions/cache@v6
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/Cypress
           key: cypress-${{ runner.os }}-${{ hashFiles('testcypress-js/package-lock.json') }}
 
-      # npm >= 11 may skip the Cypress postinstall: verify/download the binary explicitly.
-      - name: Install Cypress binary
+      # npm >= 11 may skip the Cypress postinstall: download and verify the binary explicitly.
+      - name: Install
         working-directory: testcypress-js
-        run: npx cypress install && npx cypress verify
+        run: npm ci && npx cypress install && npx cypress verify
 
-      - name: Start EmaApp (own SUT instance)
-        uses: ./.github/actions/start-sut
-
-      - name: Run Cypress specs
+      - name: Run the tests
         working-directory: testcypress-js
         run: npx cypress run --browser chrome
 
@@ -365,38 +301,43 @@ jobs:
         if: always()
         run: python3 .github/scripts/test_summary.py --title "Cypress + JavaScript" --format junit 'testcypress-js/results/*.xml'
 
-      - name: Upload screenshots and JUnit results
+      - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: testcypress-js-reports
+          name: e2e-cypress-javascript-reports
           path: |
             testcypress-js/cypress/screenshots/
             testcypress-js/results/
           if-no-files-found: ignore
 
-      - name: Dump SUT logs
+      - name: SUT logs
         if: failure()
-        run: docker compose -f sut/docker-compose.yml -p emaapp logs --no-color > "$RUNNER_TEMP/sut-logs.txt" 2>&1 || true
+        run: ./deploy.sh logs > "$RUNNER_TEMP/sut-logs.txt" 2>&1 || true
 
       - name: Upload SUT logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: sut-docker-logs-cypress-js
+          name: e2e-cypress-javascript-sut-logs
           path: ${{ runner.temp }}/sut-logs.txt
           if-no-files-found: ignore
 
       - name: Tear down the SUT
         if: always()
-        run: docker compose -f sut/docker-compose.yml -p emaapp down -v || true
+        run: ./deploy.sh down || true
 
   e2e-playwright-csharp:
     name: "E2E: Playwright + C#"
     runs-on: ubuntu-latest
-    needs: [build-images]
+    needs: [build-sut]
+    if: ${{ !cancelled() && needs.build-sut.result == 'success' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+
+      - name: Start the SUT
+        uses: ./.github/actions/start-sut
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -404,66 +345,63 @@ jobs:
 
       - name: Build
         working-directory: testplaywright-csharp
-        run: |
-          dotnet restore
-          dotnet build --no-restore --configuration Release
+        run: dotnet build --configuration Release
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('testplaywright-csharp/EmaApp.E2ETests.csproj') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('testplaywright-csharp/*.csproj') }}
 
-      # The browsers are version-pinned by Microsoft.Playwright; --with-deps also installs the OS libraries.
-      - name: Install Playwright browsers
+      - name: Install the browser
         working-directory: testplaywright-csharp
         run: pwsh bin/Release/net8.0/playwright.ps1 install --with-deps chromium
 
-      - name: Start EmaApp (own SUT instance)
-        uses: ./.github/actions/start-sut
-
-      - name: Run Playwright tests
+      - name: Run the tests
         working-directory: testplaywright-csharp
         run: >
           dotnet test --no-build --configuration Release
-          --logger "trx;LogFileName=testplaywright-csharp.trx" --results-directory TestResults
+          --logger "trx;LogFileName=results.trx" --results-directory TestResults
 
       - name: Test summary
         if: always()
         run: python3 .github/scripts/test_summary.py --title "Playwright + C#" --format trx 'testplaywright-csharp/TestResults/*.trx'
 
-      - name: Upload test results
+      - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: testplaywright-csharp-reports
-          path: testplaywright-csharp/TestResults/
+          name: e2e-playwright-csharp-reports
+          path: |
+            testplaywright-csharp/TestResults/
           if-no-files-found: ignore
 
-      - name: Dump SUT logs
+      - name: SUT logs
         if: failure()
-        run: docker compose -f sut/docker-compose.yml -p emaapp logs --no-color > "$RUNNER_TEMP/sut-logs.txt" 2>&1 || true
+        run: ./deploy.sh logs > "$RUNNER_TEMP/sut-logs.txt" 2>&1 || true
 
       - name: Upload SUT logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: sut-docker-logs-playwright-csharp
+          name: e2e-playwright-csharp-sut-logs
           path: ${{ runner.temp }}/sut-logs.txt
           if-no-files-found: ignore
 
       - name: Tear down the SUT
         if: always()
-        run: docker compose -f sut/docker-compose.yml -p emaapp down -v || true
+        run: ./deploy.sh down || true
 
   e2e-puppeteer-python:
     name: "E2E: Puppeteer + Python"
     runs-on: ubuntu-latest
-    needs: [build-images]
-    env:
-      CI: "true"
+    needs: [build-sut]
+    if: ${{ !cancelled() && needs.build-sut.result == 'success' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+
+      - name: Start the SUT
+        uses: ./.github/actions/start-sut
 
       - uses: actions/setup-python@v7
         with:
@@ -477,91 +415,78 @@ jobs:
           cache: npm
           cache-dependency-path: testpuppeteer-python/bridge/package-lock.json
 
-      - name: Install Python dependencies
+      # Puppeteer drives the Chrome preinstalled on the runner: no browser download.
+      - name: Install
         working-directory: testpuppeteer-python
-        run: pip install .
+        run: |
+          pip install .
+          cd bridge && PUPPETEER_SKIP_DOWNLOAD=true npm ci
 
-      # Puppeteer drives the Chrome preinstalled on the runner (channel "chrome"): no browser download.
-      - name: Install the Puppeteer bridge
-        working-directory: testpuppeteer-python/bridge
-        run: PUPPETEER_SKIP_DOWNLOAD=true npm ci
-
-      - name: Start EmaApp (own SUT instance)
-        uses: ./.github/actions/start-sut
-
-      - name: Run Puppeteer tests
+      - name: Run the tests
         working-directory: testpuppeteer-python
-        # JUnit XML (results/puppeteer.xml), coverage and the log file are configured in pyproject.toml.
-        run: python -m pytest
+        run: python -m pytest tests --junitxml=results/puppeteer.xml
 
       - name: Test summary
         if: always()
         run: python3 .github/scripts/test_summary.py --title "Puppeteer + Python" --format junit 'testpuppeteer-python/results/*.xml'
 
-      - name: Upload JUnit results and logs
+      - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: testpuppeteer-python-reports
+          name: e2e-puppeteer-python-reports
           path: |
             testpuppeteer-python/results/
             testpuppeteer-python/logs/
           if-no-files-found: ignore
 
-      - name: Dump SUT logs
+      - name: SUT logs
         if: failure()
-        run: docker compose -f sut/docker-compose.yml -p emaapp logs --no-color > "$RUNNER_TEMP/sut-logs.txt" 2>&1 || true
+        run: ./deploy.sh logs > "$RUNNER_TEMP/sut-logs.txt" 2>&1 || true
 
       - name: Upload SUT logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: sut-docker-logs-puppeteer-python
+          name: e2e-puppeteer-python-sut-logs
           path: ${{ runner.temp }}/sut-logs.txt
           if-no-files-found: ignore
 
       - name: Tear down the SUT
         if: always()
-        run: docker compose -f sut/docker-compose.yml -p emaapp down -v || true
+        run: ./deploy.sh down || true
 
-  # ═══════════════════════════════════════════════════════════════════════════
-  # STAGE 5 — PUBLISH (main and tags only)
-  # ═══════════════════════════════════════════════════════════════════════════
-
-  # Pushes the images built above (nothing is rebuilt), and only once every E2E suite has passed.
+  # ── Specific to this SUT: delivery ──────────────────────────────────────────
   publish-images:
     name: Publish Docker images
     runs-on: ubuntu-latest
     needs:
-      - build-images
       - e2e-selenium-java
       - e2e-cypress-javascript
       - e2e-playwright-csharp
       - e2e-puppeteer-python
-    if: ${{ github.ref == 'refs/heads/main' || github.ref_type == 'tag' }}
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'skipped') && (github.ref == 'refs/heads/main' || github.ref_type == 'tag') }}
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: image-*
-          merge-multiple: true
+          name: sut-images
 
       - uses: docker/login-action@v4
         with:
-          registry: ${{ env.REGISTRY }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Tag and push
         run: |
-          for f in *.tar.gz; do docker load -i "$f"; done
-          REPO=${{ env.REGISTRY }}/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          VERSION=${{ github.ref_type == 'tag' && github.ref_name || '' }}
-          for SERVICE in auth backend frontend; do
-            for TAG in "$(echo "${{ github.sha }}" | cut -c1-7)" latest $VERSION; do
-              docker tag "emaapp-$SERVICE" "$REPO/$SERVICE:$TAG"
+          docker load -i sut-images.tar.gz
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for service in auth backend frontend; do
+            for tag in "${GITHUB_SHA::7}" latest ${{ github.ref_type == 'tag' && github.ref_name || '' }}; do
+              docker tag "emaapp-$service" "$repo/$service:$tag"
             done
-            docker push --all-tags "$REPO/$SERVICE"
+            docker push --all-tags "$repo/$service"
           done

@@ -1,37 +1,70 @@
 #!/usr/bin/env bash
-# deploy.sh - Deploy the EmaApp SUT (auth + backend + client) with Docker Compose (Linux/macOS), from the repo root.
+# Deploys the EmaApp SUT with Docker Compose. All GIISE2EBench demonstrators share this interface.
+# Documentation: https://github.com/augustocristian/giise2ebench#deployment-of-the-suts
 #
-# Usage:   ./deploy.sh          build + start the SUT and wait until it answers
-#          ./deploy.sh down     stop the SUT and delete its containers
-# Ports:   client 80, backend 8080, auth 9000.
-# Requires: Docker with the Compose plugin.
+# Usage: ./deploy.sh [up|down|logs|build|images|fetch] [--no-build]
+#   up       fetch the SUT if needed, build, start and wait until it answers (default)
+#   down     stop the SUT and delete its data
+#   logs     print the logs of the SUT
+#   build    build the images of the SUT
+#   images   list the images built by "build"
+#   fetch    download the SUT again (only for SUTs that are not committed)
 
 set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-COMPOSE=(docker compose -f "$ROOT_DIR/sut/docker-compose.yml" -p emaapp)
-
-if [ ! -f "$ROOT_DIR/sut/docker-compose.yml" ]; then
-    echo "ERROR: sut/docker-compose.yml not found." >&2
-    exit 1
-fi
-
-if [ "${1:-}" = "down" ]; then
-    exec "${COMPOSE[@]}" down -v
-fi
-
-"${COMPOSE[@]}" up -d --build
-
-echo "==> Waiting for the SUT (backend :8080, auth :9000, client :80)"
-for i in $(seq 1 60); do
-    if curl -sf -o /dev/null http://localhost:8080/actuator/health \
+# ── SUT configuration (the only block that differs between demonstrators) ────
+PROJECT="emaapp"
+URL="http://localhost"
+COMPOSE_ARGS=(-f sut/docker-compose.yml)
+SERVICES=()
+IMAGES=(emaapp-auth emaapp-backend emaapp-frontend)
+is_ready() {
+    curl -sf -o /dev/null http://localhost:8080/actuator/health \
         && curl -s -o /dev/null http://localhost:9000/ \
-        && curl -sf -o /dev/null http://localhost/; then
-        echo "SUT ready after ~$((i*5))s: http://localhost/"
-        exit 0
-    fi
-    sleep 5
+        && curl -sf -o /dev/null "$URL"
+}
+sut_present() { [ -f sut/docker-compose.yml ]; }
+fetch_sut() {
+    if ! sut_present; then echo "ERROR: sut/docker-compose.yml not found." >&2; exit 1; fi
+}
+after_up() { :; }
+
+# ── Common to every demonstrator ─────────────────────────────────────────────
+compose() { docker compose -p "$PROJECT" "${COMPOSE_ARGS[@]}" "$@"; }
+
+COMMAND="up"
+BUILD_FLAG="--build"
+for arg in "$@"; do
+    case "$arg" in
+        up|down|logs|build|images|fetch) COMMAND="$arg" ;;
+        --no-build) BUILD_FLAG="--no-build" ;;
+        -h|--help) sed -n '2,11p' "deploy.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "Unknown argument: $arg (see ./deploy.sh --help)" >&2; exit 1 ;;
+    esac
 done
-echo "ERROR: the SUT did not become ready within 5 minutes." >&2
-"${COMPOSE[@]}" logs --tail 100 >&2
-exit 1
+
+case "$COMMAND" in
+    images) printf '%s\n' "${IMAGES[@]}" ;;
+    fetch)  fetch_sut --force ;;
+    build)  fetch_sut; compose build ;;
+    logs)   if sut_present; then compose logs --no-color; fi ;;
+    down)   if sut_present; then compose down -v --remove-orphans; fi ;;
+    up)
+        fetch_sut
+        compose up -d "$BUILD_FLAG" ${SERVICES[@]+"${SERVICES[@]}"}
+        echo "==> Waiting for the SUT ($URL)"
+        SECONDS=0
+        until is_ready; do
+            if [ "$SECONDS" -ge 300 ]; then
+                echo "ERROR: the SUT did not become ready within 5 minutes." >&2
+                compose ps -a >&2
+                compose logs --no-color --tail 100 >&2
+                exit 1
+            fi
+            sleep 5
+        done
+        after_up
+        echo "==> SUT ready after ${SECONDS}s: $URL"
+        ;;
+esac

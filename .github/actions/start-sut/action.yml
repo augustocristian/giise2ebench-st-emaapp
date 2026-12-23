@@ -1,48 +1,20 @@
-name: "Start EmaApp SUT"
+name: Start the SUT
 description: >-
-  Loads the images built once by the `build-images` matrix (artifacts `image-<service>`) and starts the SUT
-  (auth + backend + client, sut/docker-compose.yml) from them without rebuilding, then waits until it answers.
-  Every job calling this action gets its own isolated instance on its own runner.
-
-inputs:
-  health-timeout:
-    description: "Seconds to wait for the SUT to answer."
-    required: false
-    default: "240"
+  Loads the images built once by the build-sut job (artifact "sut-images") and deploys the SUT from them with
+  ./deploy.sh, without rebuilding. Every job calling this action gets its own instance on its own runner.
 
 runs:
-  using: "composite"
+  using: composite
   steps:
     - uses: actions/download-artifact@v8
       with:
-        pattern: image-*
-        merge-multiple: true
-        path: ${{ runner.temp }}/images
+        name: sut-images
+        path: ${{ runner.temp }}
 
     - name: Load the images
       shell: bash
-      run: |
-        ls -lh "${{ runner.temp }}/images"
-        for f in "${{ runner.temp }}"/images/*.tar.gz; do docker load -i "$f"; done
+      run: docker load -i "$RUNNER_TEMP/sut-images.tar.gz"
 
-    - name: Start the SUT (no build)
+    - name: Deploy
       shell: bash
-      working-directory: sut
-      run: docker compose -p emaapp up -d --no-build
-
-    - name: Wait for the SUT
-      shell: bash
-      working-directory: sut
-      run: |
-        for i in $(seq 1 ${{ inputs.health-timeout }}); do
-          if curl -fsS http://localhost:8080/actuator/health >/dev/null 2>&1 \
-              && curl -s -o /dev/null http://localhost:9000/ \
-              && curl -fsS http://localhost/ >/dev/null 2>&1; then
-            echo "SUT ready after ${i}s"; exit 0
-          fi
-          sleep 1
-        done
-        echo "::error::SUT not ready after ${{ inputs.health-timeout }}s"
-        docker ps -a
-        docker compose -p emaapp logs --no-color --tail 100
-        exit 1
+      run: ./deploy.sh up --no-build

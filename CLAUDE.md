@@ -16,7 +16,7 @@ giise2ebench-st-emaapp/
 ├── testpuppeteer-python/    # Python 3.12 + pytest + Puppeteer through a Node bridge (bridge/)
 ├── docs/                # Functional requirements (ES/EN) — still a TO-DO
 ├── img/                 # README images: hero (SVG) and logos
-├── deploy.sh / deploy.ps1   # Build and start the SUT with Docker Compose (down / -Down to stop)
+├── deploy.sh / deploy.ps1   # Deployment script, common to all demonstrators (up / down)
 └── .github/             # ci.yml, composite action start-sut, scripts/test_summary.py, dependabot.yml
 ```
 
@@ -61,7 +61,7 @@ All suites assume the SUT is already running; none of them starts it.
 
 ```bash
 ./deploy.sh            # or .\deploy.ps1   — build + start the SUT (http://localhost/)
-./deploy.sh down       # or .\deploy.ps1 -Down
+./deploy.sh down       # or .\deploy.ps1 down
 
 cd testselenium-java      && mvn test -Dheadless=true
 cd testcypress-js         && npm ci && npx cypress run --browser chrome      # npm run lint
@@ -78,8 +78,7 @@ backend port: the suites need just `:80` and `:9000`.
 Stages, each gated by `needs:`: (1) backend `mvn verify`, client type-check, auth build, suite lint → (2) Sonar (skipped
 without `SONAR_TOKEN` and for Dependabot) → (3) images built once, one matrix leg per service (`emaapp-auth`,
 `emaapp-backend`, `emaapp-frontend`), shared as `image-<service>` artifacts → (4) the four E2E jobs in parallel, each with
-its own SUT started by `.github/actions/start-sut` (no rebuild) → (5) publish to GHCR on `main` and `v*` tags. A `gate` job
-skips pushes to branches that already have an open PR. Every E2E job writes a summary with `scripts/test_summary.py`.
+its own SUT started by `.github/actions/start-sut` (no rebuild) → (5) publish to GHCR on `main` and `v*` tags. The workflow layout is shared with the other demonstrators.
 
 ## Things worth knowing
 
