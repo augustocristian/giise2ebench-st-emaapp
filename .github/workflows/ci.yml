@@ -96,10 +96,28 @@ jobs:
       - name: Check the Puppeteer bridge syntax
         run: node --check bridge/server.mjs
 
-  # ── Specific to this SUT: tests and static analysis ─────────────────────────
-  backend-ci:
-    name: Backend Test & Coverage
+  # ── SUT: compile, unit and integration tests ────────────────────────────────
+  detect-sut:
+    name: Detect the SUT
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      present: ${{ steps.sut.outputs.present }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # sut/ is not uploaded yet: the SUT stages are skipped until it is.
+      - id: sut
+        run: echo "present=$([ -d sut ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  compile:
+    name: Compile the SUT
+    runs-on: ubuntu-latest
+    needs: [detect-sut, lint-cypress, lint-playwright-csharp, lint-puppeteer-python]
+    if: needs.detect-sut.outputs.present == 'true'
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
 
@@ -110,22 +128,9 @@ jobs:
           cache: maven
           cache-dependency-path: sut/emaapp-backend/pom.xml
 
-      - name: Unit and integration tests with coverage (JaCoCo)
+      - name: Backend
         working-directory: sut/emaapp-backend
-        run: mvn -B verify
-
-      - name: Upload Backend Coverage
-        uses: actions/upload-artifact@v7
-        with:
-          name: backend-coverage
-          path: sut/emaapp-backend/target/site/jacoco/jacoco.xml
-          if-no-files-found: warn
-
-  frontend-ci:
-    name: Client build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+        run: mvn -B test-compile
 
       - uses: actions/setup-node@v7
         with:
@@ -133,28 +138,74 @@ jobs:
           cache: npm
           cache-dependency-path: sut/emaapp-frontend/package-lock.json
 
-      - name: Install dependencies and type-check
+      - name: Client (type check)
         working-directory: sut/emaapp-frontend
         run: |
           npm ci
           npx tsc --noEmit
 
-  auth-ci:
-    name: Auth build
+      - name: Authentication service
+        working-directory: sut/emaapp-auth
+        run: cargo build --release
+
+  unit-tests:
+    name: Unit tests
     runs-on: ubuntu-latest
+    needs: [compile]
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
 
-      - name: Build
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.SUT_JAVA_VERSION }}
+          cache: maven
+          cache-dependency-path: sut/emaapp-backend/pom.xml
+
+      - name: Backend
+        working-directory: sut/emaapp-backend
+        run: mvn -B test
+
+      - name: Authentication service
         working-directory: sut/emaapp-auth
-        run: cargo build --release
+        run: cargo test --release
+
+  integration-tests:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    needs: [unit-tests]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.SUT_JAVA_VERSION }}
+          cache: maven
+          cache-dependency-path: sut/emaapp-backend/pom.xml
+
+      - name: Backend (with JaCoCo coverage)
+        working-directory: sut/emaapp-backend
+        run: mvn -B verify
+
+      - name: Upload backend-coverage
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: backend-coverage
+          path: sut/emaapp-backend/target/site/jacoco/jacoco.xml
+
 
   # Not run for Dependabot: its pull requests get a read-only token with no access to SONAR_TOKEN, so the scan
   # could only ever fail. Stage 3 tolerates this job being skipped, so dependency-update PRs still go through.
   sonar-analysis:
     name: SonarQube static analysis
     runs-on: ubuntu-latest
-    needs: [backend-ci, frontend-ci, auth-ci]
+    needs: [integration-tests]
     if: ${{ github.actor != 'dependabot[bot]' }}
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -193,7 +244,7 @@ jobs:
   build-sut:
     name: Build the SUT images
     runs-on: ubuntu-latest
-    needs: [lint-cypress, lint-playwright-csharp, lint-puppeteer-python, backend-ci, frontend-ci, auth-ci, sonar-analysis]
+    needs: [lint-cypress, lint-playwright-csharp, lint-puppeteer-python, compile, unit-tests, integration-tests, sonar-analysis]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     timeout-minutes: 45
     steps:
