@@ -12,7 +12,7 @@ giise2ebench-st-emaapp/
 ├── sut/                 # The SUT (git-ignored for now, see below): emaapp-auth, emaapp-backend, emaapp-frontend, docker-compose.yml
 ├── testselenium-java/       # Java 17 + JUnit 5 + Selenium 4 + Selema (Maven)
 ├── testcypress-js/          # JavaScript + Cypress (npm)
-├── testplaywright-csharp/   # C# (.NET 8) + NUnit + Microsoft.Playwright
+├── testplaywright-csharp/   # C# (.NET 10) + NUnit + Microsoft.Playwright
 ├── testpuppeteer-python/    # Python 3.12 + pytest + Puppeteer through a Node bridge (bridge/)
 ├── docs/                # Functional requirements (ES/EN) — still a TO-DO
 ├── img/                 # README images: hero (SVG) and logos
